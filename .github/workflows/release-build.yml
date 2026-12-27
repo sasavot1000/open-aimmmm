@@ -1,0 +1,51 @@
+name: Release build (Windows, unsigned)
+
+# Manual app-only build for this fork: builds openVaim.exe (portable) and
+# openVaim-Setup.exe (NSIS) with electron-builder. No native aimval-engine
+# (the app falls back to the Web 3D engine), no SignPath, no quick-update
+# packs — the upstream windows-installer.yml needs a previous published
+# release manifest and the upstream SignPath org, so it cannot run here.
+# Enable Actions on the fork first (Settings > Actions), then:
+# Actions > Release build (Windows, unsigned) > Run workflow.
+# Download the artifacts from the run page and attach them to the release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm test
+      # app/package.json copies the native engine from ../../native-push/...;
+      # an empty folder is enough — without aimval-engine.exe the app uses
+      # the Web 3D engine (native-game-bridge falls back to it).
+      - name: Native engine placeholder (Web engine fallback)
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force ../../native-push/build/release/apps/client/data | Out-Null
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openVaim-release-build
+          path: |
+            app/dist/openVaim.exe
+            app/dist/openVaim-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
