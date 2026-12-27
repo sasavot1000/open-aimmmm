@@ -48,6 +48,7 @@
 | `studio-store.js` | Saves your Studio drills so they show up in the lobby |
 | `studio-launch.js` | Starts a Studio drill in the game and brings you back to the Studio after |
 | `shooting-error.js` | The shooting error graph on the results screen |
+| `aim-assist.js` | Settings > Video > Stats rows for the in-game aimbot + wallhack (off by default, `es-aim-assist-v1`). The core is `site/local/aim-assist.mjs`, hooked into `OkAdunfX.js` at the next-bot x-ray call and after `drainForTick()`, so it runs inside the round (web/worker engine) and widens the game's own next-bot x-ray to all bots / folds a smoothed mouse delta into the tick's input. Web 3D engine only |
 | `translations.js`, `english-fixes.js` | Proper English for the interface |
 | `test-maps.mjs` | Smoke test: loads several maps in a running app and reports errors |
 

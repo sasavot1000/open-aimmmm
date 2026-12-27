@@ -179,6 +179,7 @@ with their own sounds, finishers and knife inspects.
 - **FPS:** match your monitor, uncapped or your own cap
 - **Languages:** English, 한국어, 日本語, 中文
 - **After the round:** hit rate, a per-shot error graph and a replay of the whole round
+- **Aimbot + wallhack (optional):** smooth aim assist and seeing bots through walls in training rounds, Settings > Video > Stats, off by default. How to use: [docs/aim-assist.md](docs/aim-assist.md)
 - Everything's saved on your PC. Internet only needed for the Workshop.
 
 ## Run from source

@@ -2,6 +2,21 @@
 
 All notable changes to openVaim (formerly AimTrainer). Newest first.
 
+## [1.7.0] - 2026-12-27
+
+An optional in-game aimbot and wallhack for training rounds, off by default. How to turn it on and how it works: [docs/aim-assist.md](docs/aim-assist.md).
+
+Your settings, drills and history carry over when you update.
+
+### Added
+- **Aimbot** (Settings > Video > Stats): smoothly turns your view toward the nearest bot near your crosshair. Smoothness and FOV sliders, Always / Hold RMB / Hold Shift / Hold Alt activation, head or body target. It folds its turn into the same mouse input the game itself reads, so your sensitivity and ADS zoom stay yours.
+- **Wallhack**: every bot glows through walls, not just the next one in the kill order, reusing the game's own x-ray glow.
+- Both are Web 3D engine only and off until you turn them on; a small chip in the corner of the round shows what is active.
+- Russian, Japanese, Korean, Chinese and Portuguese lines for the new settings.
+
+### Notes
+- The aimbot does not turn your view while you are flashed or nearsighted, and never outside a running round.
+
 ## [1.4.3] - 2026-11-21
 
 A hotfix for the VCT Sigil knife and two Creator fixes, plus a better Korean translation.
