@@ -33,7 +33,9 @@ function transform(name, s) {
 }
 module.exports = { transform, EDITS };
 if (require.main === module) for (const dir of ['app/site/next/js', 'app/site/_assets/r20261021-1/next/js']) for (const name of Object.keys(EDITS)) {
-  const p = path.join(__dirname, '..', dir, name), s = fs.readFileSync(p, 'utf8'), out = transform(name, s);
+  // Normalize CRLF (Windows text=auto checkout) to LF: IMPORT_TO embeds a
+  // literal \n, so unnormalized text would look unpatched and double-apply.
+  const p = path.join(__dirname, '..', dir, name), s = fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n'), out = transform(name, s);
   if (out === s) { console.log('already patched', p); continue; }
   fs.writeFileSync(p, out); console.log('patched', p);
 }

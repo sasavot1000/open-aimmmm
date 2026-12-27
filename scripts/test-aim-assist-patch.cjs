@@ -8,7 +8,9 @@ const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 const { transform, EDITS } = require('../tools/patch-aim-assist.cjs');
 const DIRS = ['app/site/next/js', 'app/site/_assets/r20261021-1/next/js'];
-const read = (dir, name) => fs.readFileSync(path.join(__dirname, '..', dir, name), 'utf8');
+// .gitattributes is text=auto: Windows checkouts get CRLF, and the IMPORT_TO
+// anchor embeds a literal \n — normalize so counts compare on LF text everywhere.
+const read = (dir, name) => fs.readFileSync(path.join(__dirname, '..', dir, name), 'utf8').replace(/\r\n/g, '\n');
 function unpatched(name, s) {
   for (const [a, b] of EDITS[name]) { assert.equal(s.split(b).length - 1, 1, `${name}: patched text missing: ${b.slice(0, 60)}`); s = s.replace(b, () => a); }
   return s;
