@@ -106,19 +106,22 @@ jobs:
       # The CRT DLLs only serve the native engine, which this build omits, so
       # run the two content generators and electron-builder directly.
       - name: Generate content and build installers
-        shell: pwsh
+        shell: bash
         run: |
-          node ../scripts/build-scenarios.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          node ../scripts/content-list.mjs
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npx electron-builder --win portable nsis 2>&1 | Tee-Object build.log
-          if ($LASTEXITCODE -ne 0) {
-            # Surface the failure tail as one annotation (readable without logs).
-            $tail = (Get-Content build.log -Tail 120) -join '%0A'
-            Write-Host "::error::$tail"
+          echo "::warning::node=$(node --version) npx=$(command -v npx || echo MISSING)"
+          ls node_modules/.bin/electron-builder* 2>&1 | sed 's/^/::warning::bin /'
+          node ../scripts/build-scenarios.mjs || exit 1
+          echo "::warning::stage build-scenarios OK"
+          node ../scripts/content-list.mjs || exit 1
+          echo "::warning::stage content-list OK"
+          npx electron-builder --win portable nsis 2>&1 | tee build.log
+          code=${PIPESTATUS[0]}
+          echo "::warning::electron-builder exit=$code"
+          if [ "$code" -ne 0 ]; then
+            # Surface the failure tail as annotations (readable without log access).
+            tail -n 80 build.log | sed 's/^/::error::/' | grep -v '^::error::$'
             exit 1
-          }
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: openVaim-release-build
