@@ -36,99 +36,58 @@ jobs:
       # visible from the run summary alone; Checks workflow remains the PR gate.
       - id: t_check
         name: check (scenarios)
-        continue-on-error: true
         run: npm run check
       - id: t_aim_assist_patch
         name: test-aim-assist-patch
-        continue-on-error: true
         run: node --test ../scripts/test-aim-assist-patch.cjs
       - id: t_aim_assist
         name: test-aim-assist
-        continue-on-error: true
         run: node --test ../scripts/test-aim-assist.cjs
       - id: t_aimval_install
         name: test-aimval-install
-        continue-on-error: true
         run: node --test ../scripts/test-aimval-install.cjs
       - id: t_audio_mix
         name: test-audio-mix
-        continue-on-error: true
         run: node --test ../scripts/test-audio-mix.cjs
       - id: t_backups
         name: test-backups
-        continue-on-error: true
         run: node --test ../scripts/test-backups.cjs
       - id: t_custom_skins
         name: test-custom-skins
-        continue-on-error: true
         run: node --test ../scripts/test-custom-skins.cjs
       - id: t_game_files
         name: test-game-files
-        continue-on-error: true
         run: node --test ../scripts/test-game-files.cjs
       - id: t_interface_locales
         name: test-interface-locales
-        continue-on-error: true
         run: node --test ../scripts/test-interface-locales.cjs
       - id: t_mac
         name: test-mac
-        continue-on-error: true
         run: node --test ../scripts/test-mac.cjs
       - id: t_native_agent_picker
         name: test-native-agent-picker
-        continue-on-error: true
         run: node --test ../scripts/test-native-agent-picker.cjs
       - id: t_native_round_preferences
         name: test-native-round-preferences
-        continue-on-error: true
         run: node --test ../scripts/test-native-round-preferences.cjs
       - id: t_native_skin_prepare
         name: test-native-skin-prepare
-        continue-on-error: true
         run: node --test ../scripts/test-native-skin-prepare.cjs
       - id: t_next_bot_xray
         name: test-next-bot-xray
-        continue-on-error: true
         run: node --test ../scripts/test-next-bot-xray.cjs
       - id: t_patch_update
         name: test-patch-update
-        continue-on-error: true
         run: node --test ../scripts/test-patch-update.cjs
       - id: t_release_updates
         name: test-release-updates
-        continue-on-error: true
         run: node --test ../scripts/test-release-updates.cjs
       - id: t_skin_updates
         name: test-skin-updates
-        continue-on-error: true
         run: node --test ../scripts/test-skin-updates.cjs
       - id: t_valorant_import
         name: test-valorant-import
-        continue-on-error: true
         run: node --test ../scripts/test-valorant-import.cjs
-      - name: Gate on test steps
-        shell: pwsh
-        run: |
-          $failed = @()
-          if ('${{ steps.t_check.outcome }}' -eq 'failure') { $failed += 'check' }
-          if ('${{ steps.t_aim_assist_patch.outcome }}' -eq 'failure') { $failed += 'test-aim-assist-patch' }
-          if ('${{ steps.t_aim_assist.outcome }}' -eq 'failure') { $failed += 'test-aim-assist' }
-          if ('${{ steps.t_aimval_install.outcome }}' -eq 'failure') { $failed += 'test-aimval-install' }
-          if ('${{ steps.t_audio_mix.outcome }}' -eq 'failure') { $failed += 'test-audio-mix' }
-          if ('${{ steps.t_backups.outcome }}' -eq 'failure') { $failed += 'test-backups' }
-          if ('${{ steps.t_custom_skins.outcome }}' -eq 'failure') { $failed += 'test-custom-skins' }
-          if ('${{ steps.t_game_files.outcome }}' -eq 'failure') { $failed += 'test-game-files' }
-          if ('${{ steps.t_interface_locales.outcome }}' -eq 'failure') { $failed += 'test-interface-locales' }
-          if ('${{ steps.t_mac.outcome }}' -eq 'failure') { $failed += 'test-mac' }
-          if ('${{ steps.t_native_agent_picker.outcome }}' -eq 'failure') { $failed += 'test-native-agent-picker' }
-          if ('${{ steps.t_native_round_preferences.outcome }}' -eq 'failure') { $failed += 'test-native-round-preferences' }
-          if ('${{ steps.t_native_skin_prepare.outcome }}' -eq 'failure') { $failed += 'test-native-skin-prepare' }
-          if ('${{ steps.t_next_bot_xray.outcome }}' -eq 'failure') { $failed += 'test-next-bot-xray' }
-          if ('${{ steps.t_patch_update.outcome }}' -eq 'failure') { $failed += 'test-patch-update' }
-          if ('${{ steps.t_release_updates.outcome }}' -eq 'failure') { $failed += 'test-release-updates' }
-          if ('${{ steps.t_skin_updates.outcome }}' -eq 'failure') { $failed += 'test-skin-updates' }
-          if ('${{ steps.t_valorant_import.outcome }}' -eq 'failure') { $failed += 'test-valorant-import' }
-          if ($failed) { throw "Failed: $($failed -join ', ')" }
       # app/package.json copies the native engine from ../../native-push/...;
       # an empty folder is enough — without aimval-engine.exe the app uses
       # the Web 3D engine (native-game-bridge falls back to it).
