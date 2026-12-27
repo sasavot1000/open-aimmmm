@@ -195,6 +195,9 @@ const RELEASE_UPDATES_CSS = fs.readFileSync(path.join(__dirname, "release-update
 const SHOT_GRAPH_JS = fs.readFileSync(path.join(__dirname, "shooting-error.js"), "utf-8");
 // PR #33 (blackflagz): optional Movement & Deadzone HUD + Map color grade (Settings > Video > Stats; off/stock by default).
 const MOVEMENT_HUD_JS = fs.readFileSync(path.join(__dirname, "movement-hud.js"), "utf-8");
+// aim-assist-v1: in-game aimbot + wallhack settings row (Settings > Video > Stats; off by default).
+// The logic itself runs inside the game (site/local/aim-assist.mjs, hooked in OkAdunfX.js).
+const AIM_ASSIST_JS = fs.readFileSync(path.join(__dirname, "aim-assist.js"), "utf-8");
 // App name: "openVaim" in the lobby's top-left and the window title (brand-name.js).
 const BRAND_NAME_JS = fs.readFileSync(path.join(__dirname, "brand-name.js"), "utf-8");
 // Settings > Language tab (language.js). The translation itself: app/i18n/<code>.json maps the
@@ -314,6 +317,7 @@ const UI_SCRIPTS = [
   ["WORKSHOP 3D COVERS", WORKSHOP_3D_JS],
   ["SHOT GRAPH", SHOT_GRAPH_JS],
   ["MOVEMENT HUD", MOVEMENT_HUD_JS],
+  ["AIM ASSIST", AIM_ASSIST_JS],
   ["RELEASE UPDATES", RELEASE_UPDATES_JS],
   ["VALORANT IMPORT", VALORANT_IMPORT_JS],
   ["BRAND NAME", BRAND_NAME_JS],
