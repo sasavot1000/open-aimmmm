@@ -97,14 +97,26 @@ jobs:
           New-Item -ItemType Directory -Force ../../native-push/build/release/apps/client/data | Out-Null
           # app/package.json also copies build/vc-runtime/*.dll; the folder is
           # absent in the fork (upstream keeps redistributables out of git).
+          # Dummy files keep the resource filters non-empty; contents unused.
           New-Item -ItemType Directory -Force build/vc-runtime | Out-Null
-      - name: Run npm run build
+          New-Item -ItemType File -Force build/vc-runtime/placeholder.dll | Out-Null
+          New-Item -ItemType File -Force ../../native-push/build/release/apps/client/data/placeholder.txt | Out-Null
+      # npm run build would run prebuild -> copy-vc-runtime.mjs, which needs an
+      # installed Visual Studio CRT redistributable (absent on the runner).
+      # The CRT DLLs only serve the native engine, which this build omits, so
+      # run the two content generators and electron-builder directly.
+      - name: Generate content and build installers
         shell: pwsh
         run: |
-          npm run build 2>&1 | Tee-Object build.log
+          node ../scripts/build-scenarios.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node ../scripts/content-list.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npx electron-builder --win portable nsis 2>&1 | Tee-Object build.log
           if ($LASTEXITCODE -ne 0) {
-            # Surface the failure tail as annotations (readable without log access).
-            Get-Content build.log -Tail 60 | ForEach-Object { Write-Host "::error::$_" }
+            # Surface the failure tail as one annotation (readable without logs).
+            $tail = (Get-Content build.log -Tail 120) -join '%0A'
+            Write-Host "::error::$tail"
             exit 1
           }
       - uses: actions/upload-artifact@v7
