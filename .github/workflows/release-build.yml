@@ -93,8 +93,20 @@ jobs:
       # the Web 3D engine (native-game-bridge falls back to it).
       - name: Native engine placeholder (Web engine fallback)
         shell: pwsh
-        run: New-Item -ItemType Directory -Force ../../native-push/build/release/apps/client/data | Out-Null
-      - run: npm run build
+        run: |
+          New-Item -ItemType Directory -Force ../../native-push/build/release/apps/client/data | Out-Null
+          # app/package.json also copies build/vc-runtime/*.dll; the folder is
+          # absent in the fork (upstream keeps redistributables out of git).
+          New-Item -ItemType Directory -Force build/vc-runtime | Out-Null
+      - name: Run npm run build
+        shell: pwsh
+        run: |
+          npm run build 2>&1 | Tee-Object build.log
+          if ($LASTEXITCODE -ne 0) {
+            # Surface the failure tail as annotations (readable without log access).
+            Get-Content build.log -Tail 60 | ForEach-Object { Write-Host "::error::$_" }
+            exit 1
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: openVaim-release-build
