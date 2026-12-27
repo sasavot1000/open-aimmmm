@@ -95,6 +95,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force ../../native-push/build/release/apps/client/data | Out-Null
+          # scripts/content-roots.mjs inventories native-push/assets-local for
+          # content-list.json and throws (realpathSync ENOENT) when missing.
+          New-Item -ItemType Directory -Force ../../native-push/assets-local | Out-Null
           # app/package.json also copies build/vc-runtime/*.dll; the folder is
           # absent in the fork (upstream keeps redistributables out of git).
           # Dummy files keep the resource filters non-empty; contents unused.
