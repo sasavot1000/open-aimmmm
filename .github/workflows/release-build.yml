@@ -117,6 +117,12 @@ jobs:
           echo "::warning::stage build-scenarios OK"
           node ../scripts/content-list.mjs || exit 1
           echo "::warning::stage content-list OK"
+          # Bundle ALL site content (aim-maps/aim-viewmodel included): the
+          # first-run downloader cannot be satisfied from this fork (generated
+          # minimaps are not in git, and CRLF checkouts change text file sizes
+          # vs any repo-side manifest). Bundled = instant start, no download.
+          node -e "const fs=require('fs');const p='package.json';const d=JSON.parse(fs.readFileSync(p,'utf8'));const e=d.build.extraResources.find(x=>x.from==='site');e.filter=e.filter.filter(f=>!f.includes('aim-maps')&&!f.includes('aim-viewmodel'));fs.writeFileSync(p,JSON.stringify(d,null,2));console.log('bundled full site content')"
+          echo "::warning::stage bundle-full-site OK"
           npx electron-builder --win portable nsis 2>&1 | tee build.log
           code=${PIPESTATUS[0]}
           echo "::warning::electron-builder exit=$code"

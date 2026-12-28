@@ -2,6 +2,15 @@
 
 All notable changes to openVaim (formerly AimTrainer). Newest first.
 
+## [Unreleased]
+
+### Changed
+- The aimbot/wallhack controls moved from Settings > Video > Stats to an in-game **mod menu** (bottom-left MOD MENU button, or Insert/F9 mid-round).
+- **Wallhack → ESP + Skeleton**: bots are now outlined with red boxes and cyan stick-figure skeletons drawn through walls, instead of widening the next-bot x-ray. Existing `wallhack` saves migrate to ESP.
+
+### Fixed
+- First-run game-file download falls back to the repository copies (`content-manifest.json`, SHA-256 checked) when a GitHub release has no pack assets, instead of dying on manifest HTTP 404.
+
 ## [1.7.0] - 2026-12-27
 
 An optional in-game aimbot and wallhack for training rounds, off by default. How to turn it on and how it works: [docs/aim-assist.md](docs/aim-assist.md).

@@ -1,22 +1,27 @@
-// aim-assist-v1: hooks the in-game aimbot + wallhack core (app/site/local/aim-assist.mjs)
-// into OkAdunfX.js. Three small edits, all additive:
-//   1. import the core next to the other local modules;
+// aim-assist-v1: hooks the in-game aimbot + ESP/skeleton core (app/site/local/aim-assist.mjs)
+// into OkAdunfX.js. Small additive edits:
+//   1. import the core next to the other local modules, plus the THREE line
+//      constructors (from BiMsX6Xn.js) used to draw ESP boxes/skeletons;
 //   2. after the next-bot x-ray call (next-bot-xray-v1, left untouched so that patch
-//      stays idempotent), call aimAssistTick with the frame's snapshot/camera/scene —
-//      with wallhack on it widens the x-ray list to every alive bot, and it queues the
+//      stays idempotent), call aimAssistTick with the frame's snapshot/camera/scene
+//      and those constructors — it updates ESP objects in the scene and queues the
 //      aimbot's smoothed mouse delta;
 //   3. right after se.drainForTick() in the running tick, fold that delta into the
 //      tick's mouseDx/mouseDy via aimAssistApply.
-// Settings/UI live in app/aim-assist.js (Settings > Video > Stats, off by default).
+// Settings/UI live in app/aim-assist.js (mod menu overlay, off by default).
 //   node tools/patch-aim-assist.cjs        patches both copies of OkAdunfX.js (safe to run twice)
 const fs = require('fs'), path = require('path');
 const IMPORT_FROM = "import {attachPointerInput as __aimAttachPointerInput} from '/aim-ui/pointer-input.mjs';/* aim-real-input-v1 */";
 const IMPORT_TO = IMPORT_FROM + "\nimport {aimAssistTick as __aimAssistTick,aimAssistApply as __aimAssistApply} from '/local/aim-assist.mjs';/* aim-assist-v1: in-game aimbot + wallhack, settings app/aim-assist.js */";
 const XRAY_FROM = '$?.__aimXray?.(gs.nextBotXray&&t.botOrder?.current.nextId!=null?[t.botOrder.current.nextId]:null);';
-const XRAY_TO = XRAY_FROM + '__aimAssistTick({snapshot:ce,camera:r.camera,seconds:Fe,phase:t.phase.current,renderer:$,scene:ut,nextIds:gs.nextBotXray&&t.botOrder?.current.nextId!=null?[t.botOrder.current.nextId]:null,head:Is,pose:Gn});/* aim-assist-v1: widens the x-ray list above to all bots when wallhack is on */';
+const XRAY_TO = XRAY_FROM + '__aimAssistTick({snapshot:ce,camera:r.camera,seconds:Fe,phase:t.phase.current,renderer:$,scene:ut,three:{mat:__aimLBM,geo:__aimBG,lines:__aimLS,edges:__aimEG,box:__aimBX}});/* aim-assist-v1: mod-menu aimbot + ESP/skeleton (app/aim-assist.js) */';
 const EDITS = {
   'OkAdunfX.js': [
     [IMPORT_FROM, IMPORT_TO],
+    // THREE constructors for ESP line objects, from the same BiMsX6Xn.js chunk
+    // that already exports the game's renderer/scene classes (da/cQ/d9/d8/d2 =
+    // LineBasicMaterial/BufferGeometry/LineSegments/EdgesGeometry/BoxGeometry).
+    ['df as Gn', 'df as Gn,da as __aimLBM,cQ as __aimBG,d9 as __aimLS,d8 as __aimEG,d2 as __aimBX'],
     [XRAY_FROM, XRAY_TO],
     ['let je=se.drainForTick();', 'let je=se.drainForTick();__aimAssistApply(je);/* aim-assist-v1 */'],
   ],
