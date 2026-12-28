@@ -44,7 +44,16 @@ async function fetchManifest(version, fetchImpl, signal) {
 // Download every missing file. onProgress({ done, total, file }) in bytes of the download.
 // parallel-download-v1: each range comes in pieces over several connections (patch-update.js downloadRanges).
 async function download({ version, resources, missing, fetchImpl = globalThis.fetch, signal, onProgress = () => {} }) {
-  const manifest = await fetchManifest(version, fetchImpl, signal);
+  let manifest;
+  try {
+    manifest = await fetchManifest(version, fetchImpl, signal);
+  } catch (err) {
+    // Fork fallback: forks of this repo publish releases without pack assets,
+    // so the manifest 404s. Download the same files straight from the repo
+    // (content-manifest.json, sha256-checked) instead of giving up.
+    if (err?.kind !== "not-published") throw err;
+    return downloadFromRepo({ version, resources, missing, fetchImpl, signal, onProgress });
+  }
   const byPath = new Map(manifest.files.map(f => [f.path, f]));
   const entries = [];
   for (const m of missing) {
@@ -75,6 +84,61 @@ async function download({ version, resources, missing, fetchImpl = globalThis.fe
         }
       },
     });
+  } finally { report(true); }
+}
+
+// Repo fallback (see download()): content-manifest.json at the repo root maps
+// each left-out file to {size, sha256}; the files themselves are tracked in
+// git under app/site/..., so raw.githubusercontent.com can serve them. Only
+// git-tracked content works this way — native packs are not in the repo, and
+// a missing file there fails the size/sha lookup below with a clear error.
+const REPO_RAW = "https://raw.githubusercontent.com/sasavot1000/open-aimmmm/main";
+const REPO_WORKERS = 4;
+
+async function downloadFromRepo({ version, resources, missing, fetchImpl, signal, onProgress }) {
+  const fail = (msg, kind, extra = {}) => Object.assign(new Error(msg), { kind, ...extra });
+  const mres = await fetchImpl(`${REPO_RAW}/content-manifest.json`, { signal });
+  if (!mres.ok) throw fail(`The game files for ${version} are not on GitHub yet (${mres.status}).`, "not-published", { status: mres.status });
+  const manifest = JSON.parse(Buffer.from(await mres.arrayBuffer()).toString("utf8"));
+  const byPath = manifest.files ?? {};
+  const entries = [];
+  for (const m of missing) {
+    const f = byPath[m.path];
+    if (!f || f.size !== m.size || typeof f.sha256 !== "string") throw new Error(`GitHub has no matching copy of ${m.path}. Please reinstall openVaim.`);
+    entries.push({ path: m.path, size: m.size, sha256: f.sha256 });
+  }
+  const total = entries.reduce((n, f) => n + f.size, 0);
+  let done = 0, last = 0;
+  const report = (force) => { const t = Date.now(); if (force || t - last > 200) { last = t; onProgress({ done, total }); } };
+  report(true);
+  const queue = [...entries];
+  const worker = async () => {
+    while (queue.length) {
+      signal?.throwIfAborted();
+      const f = queue.shift();
+      const url = `${REPO_RAW}/app/${f.path}`;
+      let data = null, lastErr = null;
+      for (let t = 0; t < RETRIES && !data; t++) {
+        try {
+          const r = await fetchImpl(url, { signal });
+          if (!r.ok) throw fail("GitHub answered " + r.status + " for a game file.", "server", { status: r.status });
+          const buf = Buffer.from(await r.arrayBuffer());
+          if (buf.length !== f.size || crypto.createHash("sha256").update(buf).digest("hex") !== f.sha256)
+            throw fail("A downloaded game file did not pass its check.", "damaged");
+          data = buf;
+        } catch (err) {
+          if (err?.name === "AbortError") throw err;
+          lastErr = err;
+        }
+      }
+      if (!data) throw lastErr ?? new Error(`Could not download ${f.path}.`);
+      await patch.writeAtomic(path.join(resources, ...f.path.split("/")), data);
+      done += f.size;
+      report(false);
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: Math.max(1, Math.min(REPO_WORKERS, entries.length)) }, () => worker()));
   } finally { report(true); }
 }
 

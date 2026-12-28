@@ -45,13 +45,21 @@ async function release(t) {
   return { dir, out, files, list, install };
 }
 
-function server(t, out, { cutFirst = 0, missingPack = false, delay = 0 } = {}) {
+function server(t, out, { cutFirst = 0, missingPack = false, delay = 0, repo = null } = {}) {
   const requests = [];
   let cuts = cutFirst, open = 0;
   const stats = { maxOpen: 0 };
   const srv = http.createServer(async (req, res) => {
     open++; stats.maxOpen = Math.max(stats.maxOpen, open); res.on("close", () => open--);
     if (delay) await new Promise(r => setTimeout(r, delay));
+    const raw = /^\/sasavot1000\/open-aimmmm\/main\/(.+)$/.exec(req.url); // repo fallback (raw.githubusercontent.com)
+    if (raw) {
+      const p = decodeURIComponent(raw[1]);
+      requests.push({ name: p, range: req.headers.range || null });
+      const body = p === "content-manifest.json" ? repo?.manifest : repo?.files?.[p];
+      if (!body) { res.writeHead(404); return res.end(); }
+      res.writeHead(200); return res.end(body);
+    }
     const m = /^\/unkwsr\/open-aim\/releases\/download\/(v[\d.]+)\/([\w.-]+)$/.exec(req.url);
     const file = m && path.join(out, m[2]);
     requests.push({ name: m?.[2], range: req.headers.range || null });
@@ -67,7 +75,7 @@ function server(t, out, { cutFirst = 0, missingPack = false, delay = 0 } = {}) {
   t.after(() => srv.close());
   return new Promise(r => srv.listen(0, "127.0.0.1", () => {
     const base = `http://127.0.0.1:${srv.address().port}`;
-    r({ requests, stats, fetchImpl: (url, init) => fetch(String(url).replace("https://github.com", base), init) });
+    r({ requests, stats, fetchImpl: (url, init) => fetch(String(url).replace("https://github.com", base).replace("https://raw.githubusercontent.com", base), init) });
   }));
 }
 
@@ -144,4 +152,26 @@ test("no release files on GitHub gives a clear error", async (t) => {
   const s = await server(t, r.out);
   await assert.rejects(gameFiles.download({ version: "2.0.0", resources: r.install,
     missing: gameFiles.missingFiles(r.install, r.list), fetchImpl: s.fetchImpl }), /not on GitHub yet/);
+});
+
+test("missing release pack falls back to the repo copies, checked", async (t) => {
+  const r = await release(t);
+  fs.rmSync(path.join(r.out, "openVaim-manifest.json")); // fork releases carry no pack assets
+  const siteFiles = Object.fromEntries(Object.entries(r.files).filter(([rel]) => rel.startsWith("site/")));
+  const sha = (d) => crypto.createHash("sha256").update(d).digest("hex");
+  const repo = {
+    manifest: JSON.stringify({ format: 1, files: Object.fromEntries(
+      Object.entries(siteFiles).map(([rel, data]) => [rel, { size: data.length, sha256: sha(data) }])) }),
+    files: Object.fromEntries(Object.entries(siteFiles).map(([rel, data]) => [`app/${rel}`, data])),
+  };
+  const s = await server(t, r.out, { repo });
+  const list = r.list.filter(([rel]) => rel.startsWith("site/"));
+  const missing = gameFiles.missingFiles(r.install, list);
+  assert.equal(missing.length, 3);
+  let last = null;
+  await gameFiles.download({ version: "2.0.0", resources: r.install, missing,
+    fetchImpl: s.fetchImpl, onProgress: p => { last = p; } });
+  same(r.install, siteFiles);
+  assert.equal(gameFiles.missingFiles(r.install, list).length, 0);
+  assert.equal(last.done, last.total);
 });
